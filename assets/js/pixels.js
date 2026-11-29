@@ -415,7 +415,7 @@
 
   // The halo is drawn dot by dot at full resolution; the sky over it is a
   // small pixel buffer, scaled up.
-  function skyView(canvas, avoid) {
+  function skyView(canvas) {
     var view = { canvas: canvas, ctx: canvas.getContext("2d"), visible: true, stars: [] };
     var ctx = view.ctx, base = document.createElement("canvas"), baseCtx = base.getContext("2d");
     var art = document.createElement("canvas"), artCtx = art.getContext("2d");
@@ -455,8 +455,7 @@
       canvas.width = base.width = Math.round(W * dpr);
       canvas.height = base.height = Math.round(height * dpr);
 
-      // the halo: an ellipse of light round the dock, kept off the robot
-      var robot = avoid && avoid.style.display !== "none" && avoid.offsetWidth ? box(avoid) : null;
+      // the halo: an ellipse of light round the dock (behind the robot too)
       cols = Math.ceil(W / PITCH);
       rows = Math.ceil(height / PITCH);
       density = new Float32Array(cols * rows);
@@ -464,10 +463,6 @@
         for (c = 0; c < cols; c++) {
           x = c * PITCH + PITCH / 2;
           y = r * PITCH + PITCH / 2;
-          if (robot && x > robot.left - 10 && x < robot.right + 10 && y > robot.top - 10 && y < robot.bottom + 10) {
-            density[r * cols + c] = -1;
-            continue;
-          }
           var d = Math.min(1, Math.hypot((x - cx) / rx, (y - cy) / ry));
           density[r * cols + c] = PEAK * Math.pow(1 - d, 1.8) * (1 - smooth(height - 48, height, y));
         }
@@ -521,7 +516,7 @@
         for (r = r0; r <= r1; r++) {
           for (c = c0; c <= c1; c++) {
             var k = 1 - Math.hypot(c * PITCH + PITCH / 2 - pointer.x, r * PITCH + PITCH / 2 - pointer.y) / REACH;
-            if (k <= 0 || density[r * cols + c] < 0) continue;
+            if (k <= 0) continue;
             k = k * k * pointer.on;
             if (lit(c, r, density[r * cols + c] + 0.45 * k * (1 - smooth(height - 48, height, r * PITCH)))) {
               dot(ctx, c, r, ALPHA * (0.5 + 0.9 * k));
@@ -943,7 +938,7 @@
     }, agentSpot, drawAgent);
   }
   var skyCanvas = document.querySelector("[data-sky]");
-  if (skyCanvas && skyCanvas.getContext) skyView(skyCanvas, agentCanvas);
+  if (skyCanvas && skyCanvas.getContext) skyView(skyCanvas);
   var shelf = document.querySelector("[data-shelf]");
   var shelfCanvas = shelf && shelf.querySelector("canvas");
   if (shelfCanvas && shelfCanvas.getContext) {
